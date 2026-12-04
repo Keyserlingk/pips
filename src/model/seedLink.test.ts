@@ -10,7 +10,7 @@ describe('seed links', () => {
   it('round-trip, and stay short', () => {
     const o: SeedOrigin = { ...recipe, fp: 'abc12' };
     const code = encodeSeed(o);
-    expect(code).toBe('1.hc.1dm4ewr.abc12');
+    expect(code).toBe('2.hc.1dm4ewr.abc12');
     expect(decodeSeed(code)).toEqual(o);
   });
 
@@ -48,10 +48,10 @@ describe('seed links', () => {
     ['easy', false, '1dhj6pm'],
     ['medium', false, '1yf7lde'],
     ['hard', false, '5k6cj4'],
-    ['expert', false, 'mwa6fb'],
+    ['expert', false, 'tx2867'],
     ['medium', true, '1extq1v'],
   ] as const)(`version ${GENERATOR_VERSION}: %s (extras %s) from seed 42 is unchanged`, (level, extras, fp) => {
-    expect(GENERATOR_VERSION).toBe(1);
+    expect(GENERATOR_VERSION).toBe(2);
     const q = quickPuzzle(seedOptions({ level, seed: 42, extras }));
     expect(q.ok && fingerprint(q)).toBe(fp);
   }, 60_000);

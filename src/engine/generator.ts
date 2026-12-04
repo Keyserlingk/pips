@@ -834,6 +834,12 @@ export function quickPuzzle(opts: Omit<GenOptions, 'mode'>) {
         : [[opts.difficulty, 0.8], ['medium', 1]];
   // Deterministic mode never looks at the clock: no deadline, a fixed number of attempts.
   const fixed = !!opts.deterministic;
+  // generate() hands back its closest attempt even when it misses the grade (a "Rachel"
+  // that grades medium). Only take a puzzle at the step's level or above; keep the
+  // closest miss in case no step gets there.
+  const want = DIFFICULTIES.indexOf(opts.difficulty);
+  let fallback: (ReturnType<typeof randomShape> & GenResult & { ok: true }) | null = null;
+  const gap = (r: { stats: { rating: Difficulty } }) => Math.abs(DIFFICULTIES.indexOf(r.stats.rating) - want);
   for (const [difficulty, share] of plan) {
     const [lo, hi] = QUICK_SIZE[difficulty];
     const n = randInt(rng, lo / 2, hi / 2) * 2;
@@ -846,9 +852,12 @@ export function quickPuzzle(opts: Omit<GenOptions, 'mode'>) {
         { ...opts, difficulty, mode: 'auto', maxAttempts, seed: (rng() * 2 ** 32) >>> 0 },
         deadline,
       );
-      if (res.ok) return { ...shape, ...res };
+      if (!res.ok) continue;
+      if (DIFFICULTIES.indexOf(res.stats.rating) >= DIFFICULTIES.indexOf(difficulty)) return { ...shape, ...res };
+      if (!fallback || gap(res) < gap(fallback)) fallback = { ...shape, ...res };
     }
   }
+  if (fallback) return fallback;
   // Last resort (a slow device, or a busy one): a small easy board without a time limit,
   // which takes milliseconds, so the button never comes back empty.
   for (let i = 0; i < 5; i++) {
