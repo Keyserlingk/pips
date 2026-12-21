@@ -112,9 +112,9 @@ npm run android:build     # build the site, copy it into android/, build a debug
 npm run android:install   # install it on a phone connected with USB debugging on
 ```
 
-At most once a day the app asks GitHub for the latest release and, if its tag (`v1.2`) is newer than
-the installed version, offers it in a banner (Download opens the release page; Later hides it for a
-day). Development builds (`dev-…` versions) don't check.
+When it starts, and at most once an hour, the app asks GitHub for the latest release and, if its tag
+(`v1.2`) is newer than the installed version, offers it in a banner (Download opens the release page;
+Later hides all update offers for a day). An app left open in the background doesn't check until it is restarted. Development builds (`dev-…` versions) don't check.
 
 The APK ends up in `android/app/build/outputs/apk/debug/app-debug.apk`. It is a separate app,
 **Pips Dev** (orange icon, app ID `io.github.keyserlingk.pips.dev`), so it installs next to the release
@@ -144,7 +144,7 @@ scripts/release.sh 1.2              # or: npm run release -- 1.2
 That's all. The script checks everything first, shows the release notes, and asks before publishing.
 Then it pushes `main` if needed, creates the GitHub release `v1.2`, and waits (about 4 minutes) while
 the **Test and build Android app** workflow runs the tests, builds the APK, signs it, and attaches
-`pips-1.2.apk` to the release. Phones on an older version offer the update within about a day.
+`pips-1.2.apk` to the release. Phones on an older version offer the update the next time the app starts.
 
 - **Release notes:** by default the commit titles since the last release. To write your own, pass a
   file: `scripts/release.sh 1.2 notes.md`. You can also edit them on GitHub afterwards.

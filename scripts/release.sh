@@ -86,7 +86,7 @@ done
 
 if gh run watch "$run" --exit-status --interval 15 >/dev/null; then
   echo "✓ pips-$version.apk is attached: $(gh release view "$tag" --json url -q .url)"
-  echo "  Phones on an earlier version will offer the update within about a day."
+  echo "  Phones on an earlier version will offer the update the next time the app starts."
 else
   echo "✗ The build failed, so the release has no APK yet: $(gh run view "$run" --json url -q .url)" >&2
   echo "  Fix the problem, then re-run the failed build from that page; it attaches the APK when it passes." >&2
