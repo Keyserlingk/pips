@@ -35,10 +35,10 @@ describe('result', () => {
   it('shares a whole day of daily puzzles with the total and each level', () => {
     const times: [Difficulty, number][] = [['easy', 62], ['medium', 123], ['hard', 240], ['expert', 301]];
     expect(dayResultText('2026-11-05', times, 4, 'https://x/')).toBe(
-      'erkpips 5/11/26 daily all 4 in 12min 6s\n🟢 1min 2s · 🟠 2min 3s · 🔴 4min 0s · ⚫ 5min 1s\nhttps://x/',
+      'erkpips 5/11/26 daily all in 12min 6s\n🟢 1min 2s · 🟠 2min 3s · 🔴 4min 0s · ⚫ 5min 1s\nhttps://x/',
     );
     expect(dayResultText('2026-11-05', [times[0], times[2]], 4, null)).toBe(
-      'erkpips 5/11/26 daily 2/4 in 5min 2s\n🟢 1min 2s · 🔴 4min 0s',
+      'erkpips 5/11/26 daily two in 5min 2s\n🟢 1min 2s · 🔴 4min 0s',
     );
   });
 

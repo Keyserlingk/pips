@@ -48,14 +48,17 @@ export function resultText(p: Puzzle, seconds: number, link: string | null): str
   return link ? `${line}\n${link}` : line;
 }
 
+const COUNT_WORDS = ['zero', 'one', 'two', 'three'];
+
 /**
  * The shared result for the daily puzzles solved so far on a date: "erkpips 5/11/26 daily
- * 2/4 in 3min 5s" ("all 4" once every level is done) and each level's time on the next line.
+ * two in 3min 5s" ("all" once every level is done) and each level's time on the next line.
+ * The count is a word so it doesn't run into the digits of the time.
  */
 export function dayResultText(date: string, times: [Difficulty, number][], of: number, link: string | null): string {
   const [y, m, d] = date.split('-');
   const total = times.reduce((sum, [, s]) => sum + s, 0);
-  const count = times.length === of ? `all ${of}` : `${times.length}/${of}`;
+  const count = times.length === of ? 'all' : (COUNT_WORDS[times.length] ?? times.length);
   const line = `${SHARE_NAME}${shareDate(y, m, d)} daily ${count} in ${duration(total, true)}`;
   const levels = times.map(([level, s]) => `${LEVEL_EMOJI[level]} ${duration(s, true)}`).join(' · ');
   return [line, levels, link].filter(Boolean).join('\n');
