@@ -18,13 +18,15 @@ import { GENERATOR_VERSION } from '../engine/version';
 const LEVEL_CODES: Record<Difficulty, string> = { easy: 'e', medium: 'm', hard: 'h', expert: 'x', rachel: 'r' };
 
 /** The generator options a recipe stands for. Changing them changes the puzzles: bump GENERATOR_VERSION. */
-export const seedOptions = (o: Pick<SeedOrigin, 'level' | 'seed' | 'extras'>) => ({
+export const seedOptions = (o: Pick<SeedOrigin, 'v' | 'level' | 'seed' | 'extras'>) => ({
   ...DEFAULT_OPTIONS,
   maxPip: 6 as const,
   extras: o.extras ? EXTRA_KINDS.map((k) => k.id) : [],
   difficulty: o.level,
   seed: o.seed,
   deterministic: true,
+  // Version 3 made sure the dominoes fit in one way only.
+  anyPlacement: o.v < 3,
 });
 
 /** Short hash of what a player sees: board, regions with their rules, and the tray. */

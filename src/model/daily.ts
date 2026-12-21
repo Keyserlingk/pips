@@ -11,6 +11,13 @@ import { loadProgress } from './storage';
  */
 export const DAILY_VERSION = 1;
 
+/**
+ * From this day on, a daily puzzle's dominoes fit in one way only. Earlier days keep the
+ * puzzles people played; starting on a later day gives everyone the change at midnight.
+ */
+const ONE_PLACEMENT_FROM = '2026-12-22';
+export const anyPlacementOn = (date: string) => date < ONE_PLACEMENT_FROM;
+
 const pad = (n: number) => String(n).padStart(2, '0');
 
 /** The player's local date, YYYY-MM-DD: daily puzzles change at local midnight. */

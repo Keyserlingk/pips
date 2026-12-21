@@ -10,7 +10,7 @@ describe('seed links', () => {
   it('round-trip, and stay short', () => {
     const o: SeedOrigin = { ...recipe, fp: 'abc12' };
     const code = encodeSeed(o);
-    expect(code).toBe('2.hc.1dm4ewr.abc12');
+    expect(code).toBe('3.hc.1dm4ewr.abc12');
     expect(decodeSeed(code)).toEqual(o);
   });
 
@@ -41,18 +41,29 @@ describe('seed links', () => {
     expect(canShareSeed({ ...p, origin: undefined }, GENERATOR_VERSION)).toBe(false);
   });
 
-  // Old seed links must keep opening the same puzzle. If this fails, the generator now makes
-  // different puzzles from the same seed: bump GENERATOR_VERSION (src/engine/version.ts) and
-  // update these values.
   it.each([
     ['easy', false, '1dhj6pm'],
     ['medium', false, '1yf7lde'],
     ['hard', false, '5k6cj4'],
     ['expert', false, 'tx2867'],
     ['medium', true, '1extq1v'],
+  ] as const)('version 2 links still open: %s (extras %s)', (level, extras, fp) => {
+    const q = quickPuzzle(seedOptions({ v: 2, level, seed: 42, extras }));
+    expect(q.ok && fingerprint(q)).toBe(fp);
+  }, 60_000);
+
+  // Old seed links must keep opening the same puzzle. If this fails, the generator now makes
+  // different puzzles from the same seed: bump GENERATOR_VERSION (src/engine/version.ts) and
+  // update these values.
+  it.each([
+    ['easy', false, '1yw4bpv'],
+    ['medium', false, 'iq0byc'],
+    ['hard', false, '170lxme'],
+    ['expert', false, 'm5hfg2'],
+    ['medium', true, '18ic24g'],
   ] as const)(`version ${GENERATOR_VERSION}: %s (extras %s) from seed 42 is unchanged`, (level, extras, fp) => {
-    expect(GENERATOR_VERSION).toBe(2);
-    const q = quickPuzzle(seedOptions({ level, seed: 42, extras }));
+    expect(GENERATOR_VERSION).toBe(3);
+    const q = quickPuzzle(seedOptions({ v: GENERATOR_VERSION, level, seed: 42, extras }));
     expect(q.ok && fingerprint(q)).toBe(fp);
   }, 60_000);
 });

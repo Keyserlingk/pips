@@ -4,7 +4,7 @@ import { type Rng, mulberry32, pickWeighted, randInt, randomSeed, shuffle } from
 import { randomShape } from './shape';
 import { type SolveProblem, type SolveResult, solve } from './solver';
 import { gradeLogic } from './logic';
-import { randomTiling, tileability } from './tiling';
+import { hasOnePlacement, randomTiling, tileability } from './tiling';
 
 /**
  * auto    – generate regions, constraints and dominoes
@@ -22,6 +22,11 @@ export interface GenOptions extends PuzzleOptions {
    * of work. Used for daily puzzles (slower on slow devices, but identical).
    */
   deterministic?: boolean;
+  /**
+   * Generator version 2 and older only made sure the numbers were unique, not how
+   * the dominoes cover them. Set to get those puzzles back from their seeds.
+   */
+  anyPlacement?: boolean;
   difficulty: Difficulty;
   seed?: number;
 }
@@ -49,6 +54,8 @@ export type GenResult =
   | { ok: false; error: string };
 
 const NODE_LIMIT = 1_500_000;
+/** Layouts drawn per attempt to find one the dominoes cover in one way (a full 8x7 board needs about 60). */
+const LAYOUT_TRIES = 2000;
 /** Solver work a single uniqueness check may use; harder proofs mean the puzzle is too hard anyway. */
 const UNIQUE_NODE_LIMIT = 400_000;
 /** Alternative solutions collected per search in the uniqueness step. */
@@ -327,7 +334,8 @@ function distinguishing(cells: number[], values: number[], alt: number[], W: num
 
 /**
  * Adds/tightens constraints until the fixed tray has a single solution
- * (by cell values). `allowCarve` lets it split regions into smaller ones.
+ * (by cell values; drawLayout sees to it that they can be covered in one way only).
+ * `allowCarve` lets it split regions into smaller ones.
  */
 function uniquify(
   W: number,
@@ -651,6 +659,27 @@ function trayFrom(placements: Placement[], rng: Rng): Domino[] {
 
 // -------------------------------------------------------------- generation
 
+/** Dominoes at random on the board; for a unique puzzle, so that their numbers can't be covered in another way. */
+function drawLayout(W: number, H: number, cells: number[], rng: Rng, opts: GenOptions) {
+  const onePlacement = opts.requireUnique && !opts.anyPlacement;
+  for (let i = 0; i < (onePlacement ? LAYOUT_TRIES : 1); i++) {
+    const tiles = randomTiling(W, H, cells, rng);
+    if (!tiles) return null;
+    const doms = pickTray(rng, tiles.length, opts);
+    const values: number[] = new Array(W * H).fill(-1);
+    const partner: number[] = new Array(W * H).fill(-1);
+    tiles.forEach(([x, y], i) => {
+      const [a, b] = rng() < 0.5 ? doms[i] : [doms[i][1], doms[i][0]];
+      values[x] = a;
+      values[y] = b;
+      partner[x] = y;
+      partner[y] = x;
+    });
+    if (!onePlacement || hasOnePlacement(W, H, cells, values, doms)) return { doms, values, partner };
+  }
+  return null;
+}
+
 export function generate(layout: Layout, opts: GenOptions, deadline = Date.now() + budgetFor(opts.difficulty)): GenResult {
   const err = validateLayout(layout, opts);
   if (err) return { ok: false, error: err };
@@ -668,18 +697,9 @@ export function generate(layout: Layout, opts: GenOptions, deadline = Date.now()
 
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     if (Date.now() > deadline && attempt > 0) break;
-    const tiles = randomTiling(W, H, cells, rng);
-    if (!tiles) continue;
-    const doms = pickTray(rng, tiles.length, opts);
-    const values = new Array(W * H).fill(-1);
-    const partner = new Array(W * H).fill(-1);
-    tiles.forEach(([x, y], i) => {
-      const [a, b] = rng() < 0.5 ? doms[i] : [doms[i][1], doms[i][0]];
-      values[x] = a;
-      values[y] = b;
-      partner[x] = y;
-      partner[y] = x;
-    });
+    const drawn = drawLayout(W, H, cells, rng, opts);
+    if (!drawn) continue;
+    const { doms, values, partner } = drawn;
 
     const groups =
       opts.mode === 'auto'
@@ -695,7 +715,7 @@ export function generate(layout: Layout, opts: GenOptions, deadline = Date.now()
     const tray = trayTypes(doms);
     const res = opts.requireUnique
       ? uniquify(W, H, cells, regs, values, tray, opts.maxPip, opts.mode === 'auto', rng, opts.extras, deadline, opts.difficulty !== 'expert' || attempt % 2 === 1 || (!best && Date.now() > late))
-      : solve(problem(W, H, cells, regs, tray.types, tray.counts, opts.maxPip), { limit: 2, nodeLimit: NODE_LIMIT, distinctValues: true });
+      : solve(problem(W, H, cells, regs, tray.types, tray.counts, opts.maxPip), { limit: 2, nodeLimit: NODE_LIMIT });
     if (opts.requireUnique && (res.aborted || res.solutions.length !== 1)) continue;
     // Rachel: loosen every rule the puzzle doesn't strictly need.
     if (opts.mode === 'auto' && opts.difficulty === 'rachel') loosen(W, H, cells, regs, tray, opts.maxPip, rng, deadline);
@@ -782,7 +802,7 @@ export function findDominoes(layout: Layout, opts: GenOptions): GenResult {
     const solution = placementsFrom(W, cells, sol.values, sol.partner);
     const dominoes = trayFrom(solution, rng);
     const tray = trayTypes(dominoes);
-    const check = solve(problem(W, H, cells, regs, tray.types, tray.counts, opts.maxPip), { limit: 2, nodeLimit: NODE_LIMIT, distinctValues: true });
+    const check = solve(problem(W, H, cells, regs, tray.types, tray.counts, opts.maxPip), { limit: 2, nodeLimit: NODE_LIMIT });
     const result: GenResult = { ok: true, regions: layout.regions, dominoes, solution, stats: statsFrom(check, W, H, cells, regs, dominoes) };
     if (!opts.requireUnique || check.solutions.length === 1) return result;
     fallback ??= result;
@@ -796,7 +816,7 @@ export function verify(layout: Layout, dominoes: Domino[], maxPip: number): GenR
   const cells = layout.cells.map((c) => toIdx(c, W));
   const regs: EReg[] = layout.regions.map((r) => ({ ...r, cells: r.cells.map((c) => toIdx(c, W)) }));
   const tray = trayTypes(dominoes);
-  const res = solve(problem(W, layout.height, cells, regs, tray.types, tray.counts, maxPip), { limit: 2, nodeLimit: NODE_LIMIT, distinctValues: true });
+  const res = solve(problem(W, layout.height, cells, regs, tray.types, tray.counts, maxPip), { limit: 2, nodeLimit: NODE_LIMIT });
   const first = res.solutions[0];
   return {
     ok: true,

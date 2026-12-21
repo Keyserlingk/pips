@@ -25,7 +25,7 @@ export interface SolveOptions {
   rng?: Rng;
   /**
    * Count solutions that differ only in how dominoes are paired, but show the
-   * same number on every cell, as one. The player only sees the numbers.
+   * same number on every cell, as one: region rules can't tell those apart.
    */
   distinctValues?: boolean;
 }

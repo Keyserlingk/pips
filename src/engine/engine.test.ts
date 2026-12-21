@@ -42,6 +42,17 @@ describe('tiling', () => {
 });
 
 describe('solver', () => {
+  it('makes puzzles whose dominoes fit in one way only', () => {
+    for (const difficulty of ['easy', 'medium'] as const)
+      for (let seed = 0; seed < 15; seed++) {
+        const q = quickPuzzle({ difficulty, seed, deterministic: true, maxPip: 6, allowDuplicates: false, requireUnique: true });
+        if (!q.ok) throw new Error(q.error);
+        // verify() counts different placements of the same numbers too.
+        const check = verify(q, q.dominoes, 6);
+        expect(check.ok && check.stats.solutions, `${difficulty} ${seed}`).toBe(1);
+      }
+  }, 60_000);
+
   it('solves a tiny puzzle uniquely', () => {
     // 2x1 board, region sum 7 over both cells, tray [3,4]
     const res = solve(

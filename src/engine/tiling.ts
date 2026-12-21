@@ -107,3 +107,49 @@ export function randomTiling(
   };
   return search() ? pairs : null;
 }
+
+/**
+ * Can the numbers on the board be covered by the tray's dominoes in only one way?
+ * Region rules only look at numbers, so when they can be covered in several ways
+ * no rule can tell those solutions apart. Dominoes showing the same two numbers
+ * are interchangeable and don't count as different.
+ */
+export function hasOnePlacement(W: number, H: number, cells: number[], values: number[], dominoes: [number, number][]): boolean {
+  const active = activeMask(W, H, cells);
+  const nbrs = new Map(cells.map((c) => [c, neighbours(W, H, active, c)]));
+  const key = (a: number, b: number) => (a < b ? a * 16 + b : b * 16 + a);
+  const left = new Map<number, number>();
+  for (const [a, b] of dominoes) left.set(key(a, b), (left.get(key(a, b)) ?? 0) + 1);
+  const covered = new Uint8Array(W * H);
+  let found = 0;
+
+  const search = (remaining: number): void => {
+    if (!remaining) {
+      found++;
+      return;
+    }
+    // Cover the cell with the fewest options first.
+    let best = -1;
+    let options: number[] = [];
+    for (const c of cells) {
+      if (covered[c]) continue;
+      const fits = nbrs.get(c)!.filter((n) => !covered[n] && left.get(key(values[c], values[n])));
+      if (best < 0 || fits.length < options.length) {
+        best = c;
+        options = fits;
+        if (fits.length <= 1) break;
+      }
+    }
+    for (const n of options) {
+      const k = key(values[best], values[n]);
+      covered[best] = covered[n] = 1;
+      left.set(k, left.get(k)! - 1);
+      search(remaining - 2);
+      left.set(k, left.get(k)! + 1);
+      covered[best] = covered[n] = 0;
+      if (found > 1) return;
+    }
+  };
+  search(cells.length);
+  return found === 1;
+}

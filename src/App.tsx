@@ -19,7 +19,7 @@ import { newRandomPuzzle } from './ui/home/random';
 import type { Difficulty } from './model/types';
 import { normaliseCode } from './duel/protocol';
 import { decodeSeed, randomPuzzle, seedOptions } from './model/seedLink';
-import { GENERATOR_VERSION } from './engine/version';
+import { GENERATOR_VERSION, OLDEST_GENERATOR_VERSION } from './engine/version';
 import { runEngine } from './engine/client';
 
 function useHash() {
@@ -168,9 +168,8 @@ function SeededPlay({ code, onHome, render }: { code: string; onHome: () => void
     const link = decodeSeed(code);
     if (!link) return setState('That puzzle link is broken. Ask for a new one.');
     if (link.v > GENERATOR_VERSION) return setState('This link was made with a newer version of Pips. Reload the page or update the app, then try again.');
-    // Older versions: a newer generator would make a different puzzle. If one ever exists, keep the old
-    // generator around and pick it by version here.
-    if (link.v < GENERATOR_VERSION) return setState('This link was made with an older version of Pips and can no longer be opened.');
+    // Older versions the generator can still reproduce are picked by version in seedOptions.
+    if (link.v < OLDEST_GENERATOR_VERSION) return setState('This link was made with an older version of Pips and can no longer be opened.');
     let live = true;
     const job = runEngine('quick', seedOptions(link));
     job.promise.then(
