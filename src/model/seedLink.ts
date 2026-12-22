@@ -27,6 +27,8 @@ export const seedOptions = (o: Pick<SeedOrigin, 'v' | 'level' | 'seed' | 'extras
   deterministic: true,
   // Version 3 made sure the dominoes fit in one way only.
   anyPlacement: o.v < 3,
+  // Version 4 moved the limits of "<" and ">" rules away from the real total.
+  tightLimits: o.v < 4,
 });
 
 /** Short hash of what a player sees: board, regions with their rules, and the tray. */

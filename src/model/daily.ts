@@ -18,6 +18,10 @@ export const DAILY_VERSION = 1;
 const ONE_PLACEMENT_FROM = '2026-12-22';
 export const anyPlacementOn = (date: string) => date < ONE_PLACEMENT_FROM;
 
+/** From this day on, the limits of "<" and ">" rules lie farther from the real total. */
+const WIDE_LIMITS_FROM = '2026-12-23';
+export const tightLimitsOn = (date: string) => date < WIDE_LIMITS_FROM;
+
 const pad = (n: number) => String(n).padStart(2, '0');
 
 /** The player's local date, YYYY-MM-DD: daily puzzles change at local midnight. */

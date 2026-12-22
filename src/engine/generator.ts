@@ -27,6 +27,11 @@ export interface GenOptions extends PuzzleOptions {
    * the dominoes cover them. Set to get those puzzles back from their seeds.
    */
   anyPlacement?: boolean;
+  /**
+   * Generator version 3 and older left the limits of "<" and ">" rules right next to
+   * the real total. Set to get those puzzles back from their seeds.
+   */
+  tightLimits?: boolean;
   difficulty: Difficulty;
   seed?: number;
 }
@@ -633,6 +638,38 @@ function loosen(
   }
 }
 
+/**
+ * Moves the limits of "<" and ">" rules away from the real total, so they don't give it
+ * away. The logic solver only makes sound deductions, so a puzzle it still finishes has
+ * one solution; `hardest` is the highest grade allowed. Each rule gets a random limit from
+ * the farther half of those that work: always taking the farthest would be a clue as well.
+ */
+function widenLimits(
+  W: number,
+  H: number,
+  cells: number[],
+  regs: EReg[],
+  dominoes: Domino[],
+  maxPip: number,
+  hardest: number,
+  rng: Rng,
+) {
+  for (const reg of shuffle(rng, regs.slice())) {
+    const con = reg.constraint;
+    if (con.kind !== 'sum' || con.op === '=') continue;
+    const away = con.op === '<' ? 1 : -1;
+    const works: Constraint[] = [con];
+    // Past these totals the rule would allow everything.
+    for (let value = con.value + away; value >= 0 && value <= reg.cells.length * maxPip; value += away) {
+      reg.constraint = { ...con, value };
+      const res = gradeRegions(W, H, cells, regs, dominoes);
+      if (!res.solved || DIFFICULTIES.indexOf(res.grade) > hardest) break;
+      works.push(reg.constraint);
+    }
+    reg.constraint = works[randInt(rng, Math.floor(works.length / 2), works.length - 1)];
+  }
+}
+
 // ------------------------------------------------------------- conversions
 
 function toRegions(W: number, regs: EReg[]): Region[] {
@@ -725,6 +762,11 @@ export function generate(layout: Layout, opts: GenOptions, deadline = Date.now()
     {
       const eased = ease(W, H, cells, regs, values, doms, opts.difficulty, deadline);
       stats = { ...stats, rating: eased.grade, entryPoints: eased.entryPoints };
+    }
+    if (stats.solutions === 1 && !opts.tightLimits && regs.some((r) => r.constraint.kind === 'sum' && r.constraint.op !== '=')) {
+      widenLimits(W, H, cells, regs, doms, opts.maxPip, Math.max(target, DIFFICULTIES.indexOf(stats.rating)), rng);
+      const graded = gradeRegions(W, H, cells, regs, doms);
+      stats = { ...stats, rating: graded.grade, entryPoints: graded.entryPoints };
     }
 
     const solution = placementsFrom(W, cells, values, partner);

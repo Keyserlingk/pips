@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Difficulty, Puzzle } from '../../model/types';
 import { DEFAULT_OPTIONS } from '../../model/types';
-import { anyPlacementOn, dailyId, dailySeed, formatDay, solvedDayTimes, todayKey } from '../../model/daily';
+import { anyPlacementOn, dailyId, dailySeed, formatDay, solvedDayTimes, tightLimitsOn, todayKey } from '../../model/daily';
 import { dayResultText } from '../../model/result';
 import { pageUrl } from '../../model/site';
 import { PLAYABLE_LEVELS, levelClass, levelLabel } from '../../model/levels';
@@ -29,6 +29,7 @@ export function dailyPuzzle(date: string, level: Difficulty): Promise<Puzzle> {
       seed: dailySeed(date, level),
       deterministic: true,
       anyPlacement: anyPlacementOn(date),
+      tightLimits: tightLimitsOn(date),
     }).promise.then((q) => {
       if (!q.ok) throw new Error(q.error);
       const puzzle: Puzzle = {

@@ -10,7 +10,7 @@ describe('seed links', () => {
   it('round-trip, and stay short', () => {
     const o: SeedOrigin = { ...recipe, fp: 'abc12' };
     const code = encodeSeed(o);
-    expect(code).toBe('3.hc.1dm4ewr.abc12');
+    expect(code).toBe('4.hc.1dm4ewr.abc12');
     expect(decodeSeed(code)).toEqual(o);
   });
 
@@ -52,18 +52,30 @@ describe('seed links', () => {
     expect(q.ok && fingerprint(q)).toBe(fp);
   }, 60_000);
 
+  it.each([
+    ['easy', 42, false, '1yw4bpv'],
+    ['medium', 22, false, '4a4og3'],
+    ['medium', 42, false, 'iq0byc'],
+    ['hard', 42, false, '170lxme'],
+    ['medium', 42, true, '18ic24g'],
+  ] as const)('version 3 links still open: %s from seed %i (extras %s)', (level, seed, extras, fp) => {
+    const q = quickPuzzle(seedOptions({ v: 3, level, seed, extras }));
+    expect(q.ok && fingerprint(q)).toBe(fp);
+  }, 60_000);
+
   // Old seed links must keep opening the same puzzle. If this fails, the generator now makes
   // different puzzles from the same seed: bump GENERATOR_VERSION (src/engine/version.ts) and
   // update these values.
   it.each([
-    ['easy', false, '1yw4bpv'],
-    ['medium', false, 'iq0byc'],
-    ['hard', false, '170lxme'],
-    ['expert', false, 'm5hfg2'],
-    ['medium', true, '18ic24g'],
-  ] as const)(`version ${GENERATOR_VERSION}: %s (extras %s) from seed 42 is unchanged`, (level, extras, fp) => {
-    expect(GENERATOR_VERSION).toBe(3);
-    const q = quickPuzzle(seedOptions({ v: GENERATOR_VERSION, level, seed: 42, extras }));
+    ['easy', 42, false, '1p7r5y2'],
+    ['medium', 22, false, 'bshw0z'], // has a "<" or ">" rule
+    ['medium', 42, false, 'iq0byc'],
+    ['hard', 42, false, '170lxme'],
+    ['expert', 42, false, 'm5hfg2'],
+    ['medium', 42, true, '18ic24g'],
+  ] as const)(`version ${GENERATOR_VERSION}: %s from seed %i (extras %s) is unchanged`, (level, seed, extras, fp) => {
+    expect(GENERATOR_VERSION).toBe(4);
+    const q = quickPuzzle(seedOptions({ v: GENERATOR_VERSION, level, seed, extras }));
     expect(q.ok && fingerprint(q)).toBe(fp);
   }, 60_000);
 });

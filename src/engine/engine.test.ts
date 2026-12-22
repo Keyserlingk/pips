@@ -134,3 +134,26 @@ describe('generator', () => {
     }
   }, 60_000);
 });
+
+describe('limits of "<" and ">" rules', () => {
+  it('lie farther from the real total than before, with still one solution', () => {
+    const measure = (tightLimits: boolean) => {
+      const gaps: number[] = [];
+      for (const seed of [12, 27, 42, 44, 48]) {
+        const q = quickPuzzle({ difficulty: 'easy', seed, deterministic: true, tightLimits, maxPip: 6, allowDuplicates: false, requireUnique: true, extras: [] });
+        if (!q.ok) throw new Error(q.error);
+        expect(checkSolution(q)).toBe(true);
+        const check = verify(q, q.dominoes, 6);
+        expect(check.ok && !check.stats.aborted && check.stats.solutions).toBe(1);
+        expect(q.stats.rating).toBe('easy');
+        const values = new Map(q.solution.flatMap((p) => [[key(p.a), p.pips[0]], [key(p.b), p.pips[1]]] as [string, number][]));
+        for (const { cells, constraint: con } of q.regions)
+          if (con.kind === 'sum' && con.op !== '=') gaps.push(Math.abs(con.value - cells.reduce((t, c) => t + values.get(key(c))!, 0)));
+      }
+      return gaps;
+    };
+    const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+    expect(mean(measure(true))).toBe(1);
+    expect(mean(measure(false))).toBeGreaterThanOrEqual(2);
+  });
+});
